@@ -1,13 +1,13 @@
 import * as Location from 'expo-location';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 export default function MapaScreen() {
-  const [location, setLocation] = useState(null);
-  const [errorMsg, setErrorMsg] = useState(null);
+  const [location, setLocation] = useState<any>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Transformámos num 'useState' para atualizar as cores mais à frente
+  // 1. O Estado das Vagas (As 40 coordenadas reais do ISTEC)
   const [vagas, setVagas] = useState([
     { id: '1', latitude: 38.768668426281046, longitude: -9.160171764241637, estado: 'livre' },
     { id: '2', latitude: 38.76864333108435, longitude: -9.160181151972822, estado: 'ocupado' },
@@ -43,6 +43,7 @@ export default function MapaScreen() {
     { id: '32', latitude: 38.76867576441554, longitude: -9.160823341280192, estado: 'livre' },
     { id: '33', latitude: 38.76867315033324, longitude: -9.160820659071282, estado: 'livre' },
     { id: '34', latitude: 38.76866739935182, longitude: -9.160852175025973, estado: 'ocupado' },
+    { id: '35', latitude: 38.76867471878264, longitude: -9.160823341280192, estado: 'livre' },
     { id: '36', latitude: 38.76867628723199, longitude: -9.160796519191095, estado: 'livre' },
     { id: '37', latitude: 38.76867681004844, longitude: -9.160769697102, estado: 'livre' },
     { id: '38', latitude: 38.76868569792745, longitude: -9.160735498938399, estado: 'ocupado' },
@@ -50,9 +51,33 @@ export default function MapaScreen() {
     { id: '40', latitude: 38.76869772270319, longitude: -9.160677160894611, estado: 'livre' },
   ]);
 
+  // 2. Tipagem adicionada ao TypeScript (: string)
+  const atualizarEstadoVaga = (idClicado: string, novoEstado: string) => {
+    setVagas((vagasAtuais) =>
+      vagasAtuais.map((vaga) => (vaga.id === idClicado ? { ...vaga, estado: novoEstado } : vaga))
+    );
+  };
+
+  // 3. Tipagem adicionada ao TypeScript (: any)
+  const lidarComCliqueNaVaga = (vagaClicada: any) => {
+    if (vagaClicada.estado === 'livre') {
+      Alert.alert('Lugar Disponível', `Queres reservar o Lugar ${vagaClicada.id}?`, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Reservar', onPress: () => atualizarEstadoVaga(vagaClicada.id, 'ocupado') },
+      ]);
+    } else {
+      Alert.alert('Lugar Ocupado', `Queres sair e libertar o Lugar ${vagaClicada.id}?`, [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Sair', onPress: () => atualizarEstadoVaga(vagaClicada.id, 'livre') },
+      ]);
+    }
+  };
+
+  // 4. GPS usando a função async limpa
   useEffect(() => {
-    (async () => {
+    async function carregarGPS() {
       let { status } = await Location.requestForegroundPermissionsAsync();
+
       if (status !== 'granted') {
         setErrorMsg('A permissão para aceder à localização foi negada.');
         return;
@@ -60,7 +85,9 @@ export default function MapaScreen() {
 
       let loc = await Location.getCurrentPositionAsync({});
       setLocation(loc);
-    })();
+    }
+
+    carregarGPS();
   }, []);
 
   if (errorMsg) {
@@ -74,7 +101,7 @@ export default function MapaScreen() {
   if (!location) {
     return (
       <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#007AFF" />
+        <ActivityIndicator size="large" color="#521111" />
         <Text style={styles.loadingText}>A obter sinal de GPS...</Text>
       </View>
     );
@@ -84,26 +111,24 @@ export default function MapaScreen() {
     <View style={styles.container}>
       <MapView
         style={styles.map}
-        // Foca o mapa diretamente no parque do ISTEC
         initialRegion={{
           latitude: 38.7685,
           longitude: -9.1605,
           latitudeDelta: 0.0015,
           longitudeDelta: 0.0015,
         }}
-        showsUserLocation={true} // O teu ponto azul (se estiveres na faculdade)
+        showsUserLocation={true}
       >
-        {/* Renderiza as vagas baseadas no estado 'vagas' */}
         {vagas.map((vaga) => (
           <Marker
-            key={vaga.id}
+            key={`${vaga.id}-${vaga.estado}`}
             coordinate={{
               latitude: vaga.latitude,
               longitude: vaga.longitude,
             }}
             pinColor={vaga.estado === 'livre' ? 'green' : 'red'}
             title={`Lugar ${vaga.id}`}
-            description={vaga.estado === 'livre' ? 'Disponível - Clica para interagir' : 'Ocupado'}
+            onPress={() => lidarComCliqueNaVaga(vaga)}
           />
         ))}
       </MapView>
@@ -112,9 +137,9 @@ export default function MapaScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
+  container: { flex: 1, backgroundColor: '#F5F5F5' },
   map: { width: '100%', height: '100%' },
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  loadingText: { marginTop: 10, fontSize: 16, color: '#333' },
+  loadingText: { marginTop: 10, fontSize: 16, color: '#1A1A1A' },
   errorText: { fontSize: 16, color: 'red', textAlign: 'center' },
 });
