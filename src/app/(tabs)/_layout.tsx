@@ -1,12 +1,15 @@
-import FontAwesome from '@expo/vector-icons/FontAwesome';
+import React, { useState } from 'react';
 import { Tabs } from 'expo-router';
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context'; // A ferramenta mágica
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { View, StyleSheet, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabLayout() {
-  // Isto vai ler a altura exata dos botões virtuais do teu telemóvel
   const insets = useSafeAreaInsets();
+
+  // SIMULADOR DE ADMINISTRAÇÃO:
+  // Muda para false e vais ver a aba do cadeado a desaparecer do telemóvel!
+  const [isAdmin, setIsAdmin] = useState(true);
 
   return (
     <Tabs
@@ -15,9 +18,7 @@ export default function TabLayout() {
         tabBarInactiveTintColor: '#999',
         headerShown: false,
         tabBarStyle: {
-          // Em vez de um tamanho fixo, somamos 60px à altura dos botões do teu Android
           height: 60 + insets.bottom,
-          // Empurra os ícones da nossa app para cima exatamente a medida dos botões do sistema
           paddingBottom: insets.bottom > 0 ? insets.bottom : 10,
           paddingTop: 8,
           backgroundColor: '#fff',
@@ -62,6 +63,18 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <FontAwesome size={26} name="user" color={color} />,
         }}
       />
+
+      {/* A NOVA ABA DE ADMINISTRAÇÃO */}
+      <Tabs.Screen
+        name="admin"
+        options={{
+          title: '',
+          // A MÁGICA: Se não for admin, o link fica null e o ícone não aparece!
+          href: isAdmin ? '/admin' : null,
+          tabBarIcon: ({ color }) => <FontAwesome size={26} name="lock" color={color} />,
+        }}
+      />
+
       <Tabs.Screen
         name="definicoes"
         options={{
